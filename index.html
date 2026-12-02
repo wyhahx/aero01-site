@@ -366,7 +366,6 @@ footer{
 
     <div class="flash" id="flash"></div>
 
-    <div class="counter"><span id="frameNo">001</span> / <span id="frameAll">402</span></div>
 
     <div class="rail" id="rail">
       <i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
@@ -501,10 +500,6 @@ footer{
   <a href="#scene">Смотреть ещё раз</a>
 </section>
 
-<footer>
-  <div>Сквозной scroll-driven · 3D-облёт · водяной фон</div>
-  <div>Демо-концепт · MultiTool</div>
-</footer>
 
 <script>
 (function(){
@@ -514,7 +509,6 @@ footer{
   const scene = document.getElementById('scene');
   const shoe = document.getElementById('shoe');
   const frameImg = document.getElementById('frame');
-  const frameNo = document.getElementById('frameNo');
   const flash = document.getElementById('flash');
   const rowL = document.getElementById('rowL');
   const rowR = document.getElementById('rowR');
@@ -621,7 +615,6 @@ footer{
     if (f !== lastFrame){
       lastFrame = f;
       frameImg.src = frameUrl(f);
-      frameNo.textContent = String(f).padStart(3,'0');
       /* на телефоне заранее тянем кадры рядом (вперёд и назад), не все 402 */
       if (isMobile){
         for (let k = 6; k <= 18; k += 6){

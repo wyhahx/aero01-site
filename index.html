@@ -565,13 +565,6 @@ footer{
     if(particles.length<90) spawn(2);
     requestAnimationFrame(tick);
   }
-  resize();
-  if (isMobile) {
-    /* на телефоне частицы и свечение отключены — они самые дорогие на отрисовку */
-    canvas.style.display = 'none';
-  } else {
-    spawn(80); tick();
-  }
 
   function doFlash(){
     flash.style.transition='none'; flash.style.opacity='0.75';
@@ -590,6 +583,13 @@ footer{
   const PRELOAD = isMobile ? 8 : TOTAL;
   const frameUrl = i => FRAME_DIR + String(i).padStart(3,'0') + '.jpg';
   const cache = new Map();
+  resize();
+  if (isMobile) {
+    /* на телефоне частицы и свечение отключены — они самые дорогие на отрисовку */
+    canvas.style.display = 'none';
+  } else {
+    spawn(80); tick();
+  }
 
   function preload(){
     for(let i=1;i<=Math.min(PRELOAD, TOTAL);i++){
@@ -749,6 +749,7 @@ footer{
 </script>
 </body>
 </html>
+
 
 
 

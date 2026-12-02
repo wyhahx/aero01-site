@@ -1,0 +1,716 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AERO 01 — шоурил</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Unbounded:wght@300;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4EDE3;
+  --paper:#2B2620;
+  --ink:#F4EDE3;
+  --muted:#9A8E80;
+  --accent:#A9825A;
+  --line:rgba(43,38,32,.14);
+  --a1:#E8DCCB;
+  --a2:#DCC7AC;
+  --a3:#F4EDE3;
+  --a4:#C9B294;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+body{
+  background:var(--bg);color:var(--paper);
+  font-family:'Inter',system-ui,sans-serif;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+
+/* ============ ЗАГРУЗЧИК ============ */
+#loader{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  transition:opacity .8s,visibility .8s;
+}
+#loader.done{opacity:0;visibility:hidden}
+#loader .l-title{font-family:'Unbounded',sans-serif;font-weight:300;font-size:clamp(40px,7vw,92px);letter-spacing:-.04em}
+#loader .l-bar{margin-top:26px;width:min(260px,60vw);height:1px;background:rgba(43,38,32,.16);position:relative;overflow:hidden}
+#loader .l-bar i{position:absolute;inset:0;background:var(--accent);transform-origin:left;animation:load 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes load{0%{transform:scaleX(0)}55%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+#loader .l-note{margin-top:18px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+
+.progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--a3),var(--a1),var(--a2),var(--accent));z-index:1000}
+
+/* ============ ВОДЯНОЙ ФОН ============ */
+.water{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  overflow:hidden;
+}
+.blob{
+  position:absolute;border-radius:50%;filter:blur(90px);
+  mix-blend-mode:multiply;opacity:.55;
+  will-change:transform;
+}
+.b1{width:60vw;height:60vw;background:var(--a1);left:-15vw;top:-10vw}
+.b2{width:55vw;height:55vw;background:var(--a2);right:-12vw;top:10vh}
+.b3{width:48vw;height:48vw;background:var(--a3);left:20vw;bottom:-15vh}
+.b4{width:40vw;height:40vw;background:var(--a4);right:10vw;bottom:5vh;opacity:.22}
+.b5{width:35vw;height:35vw;background:#D8C3A5;left:35vw;top:25vh;opacity:.2}
+
+/* вейв-слой поверх (как рябь) */
+.wave{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.35;
+  background:
+    repeating-linear-gradient(115deg, rgba(43,38,32,.035) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-65deg, rgba(43,38,32,.022) 0 2px, transparent 2px 14px);
+  mix-blend-mode:multiply;
+}
+.noise{
+  position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+
+/* ============ НАВИГАЦИЯ ============ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:900;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:22px clamp(20px,4vw,56px);
+  transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .45s;
+}
+.nav.hide{transform:translateY(-110%);opacity:0}
+.nav .brand{font-family:'Unbounded',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em}
+.nav-links{display:flex;gap:26px;font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.nav-links a{color:var(--paper);text-decoration:none;opacity:.7;transition:opacity .25s,letter-spacing .25s}
+.nav-links a:hover{opacity:1;letter-spacing:.26em}
+
+/* ============ СЦЕНА ============ */
+.scene{position:relative;height:1250vh;z-index:10}
+.pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+#fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:3}
+
+/* предмет */
+.shoe{
+  position:relative;z-index:4;
+  width:min(88vw,1000px);aspect-ratio:4/3;
+  display:flex;align-items:center;justify-content:center;
+  will-change:transform,opacity;
+}
+.shoe img{
+  width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 60px 120px rgba(0,0,0,.95));
+  -webkit-mask-image:radial-gradient(ellipse 72% 68% at 50% 50%, #000 36%, rgba(0,0,0,.6) 60%, transparent 82%);
+  mask-image:radial-gradient(ellipse 72% 68% at 50% 50%, #000 36%, rgba(0,0,0,.6) 60%, transparent 82%);
+}
+
+/* вспышка перехода */
+.flash{
+  position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.9) 0%,rgba(255,255,255,0) 55%);
+  opacity:0;mix-blend-mode:screen;
+}
+
+/* гигантская типографика */
+.giant{position:absolute;z-index:2;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.giant .row{
+  position:absolute;font-family:'Unbounded',sans-serif;font-weight:300;
+  font-size:clamp(110px,25vw,400px);line-height:.82;letter-spacing:-.05em;
+  white-space:nowrap;opacity:.1;
+  -webkit-text-stroke:1px rgba(43,38,32,.16);
+  color:transparent;
+}
+.giant .row.one{left:0;transform:translateX(-6%)}
+.giant .row.two{right:0;transform:translateX(6%)}
+
+/* ============ СЛАЙДЫ ============ */
+.slides{position:absolute;inset:0;z-index:7;pointer-events:none}
+.slide{
+  position:absolute;opacity:0;pointer-events:none;
+  transform:translateY(26px) blur(6px);
+  transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1), filter .7s;
+  filter:blur(6px);
+}
+.slide.on{opacity:1;transform:none;filter:blur(0)}
+
+.slide.left{left:clamp(24px,5vw,84px);bottom:clamp(56px,11vh,130px);max-width:min(560px,86vw)}
+.slide.left .kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
+.slide.left h3{
+  font-family:'Unbounded',sans-serif;font-weight:700;
+  font-size:clamp(26px,3.3vw,50px);line-height:1.04;letter-spacing:-.02em;
+  text-shadow:0 8px 34px rgba(0,0,0,.95);
+}
+.slide.left p{margin-top:16px;font-size:14px;line-height:1.55;color:#5E5548;max-width:430px;text-shadow:none}
+
+/* характеристики справа */
+.slide.right{
+  right:clamp(24px,5vw,84px);top:50%;transform:translateY(-50%) translateY(26px) blur(6px);
+  max-width:min(400px,80vw);text-align:right;
+  padding:22px 24px;border-radius:18px;
+  background:rgba(250,246,240,.74);backdrop-filter:blur(18px);
+  border:1px solid var(--line);
+}
+.slide.right.on{transform:translateY(-50%);filter:blur(0)}
+.spec-line{
+  padding:15px 0;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:baseline;gap:18px;
+}
+.spec-line:last-child{border-bottom:none}
+.spec-line span:first-child{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.spec-line span:last-child{font-family:'Unbounded',sans-serif;font-weight:700;font-size:clamp(16px,1.55vw,21px)}
+
+/* цена */
+.price-block{
+  position:absolute;z-index:7;left:50%;top:50%;
+  transform:translate(-50%,-50%) scale(.94);
+  text-align:center;opacity:0;pointer-events:none;
+  transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1), filter .8s;
+  filter:blur(10px);width:min(90vw,800px);
+}
+.price-block.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);filter:blur(0)}
+.price-block .p-kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:22px}
+.price-block .p-big{
+  font-family:'Unbounded',sans-serif;font-weight:700;
+  font-size:clamp(54px,11vw,170px);line-height:.9;letter-spacing:-.05em;
+  text-shadow:0 24px 90px rgba(0,0,0,.95);
+  background:linear-gradient(100deg,#3A322A 10%,#6B5A45 50%,#8A7255 80%,var(--accent) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.price-block .p-old{font-size:clamp(16px,2vw,26px);color:var(--muted);text-decoration:line-through;margin-top:12px}
+.price-block .buy{
+  display:inline-block;margin-top:34px;padding:19px 46px;border-radius:100px;
+  background:var(--accent);color:var(--ink);text-decoration:none;
+  font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+  transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s;
+}
+.price-block .buy:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 22px 54px rgba(232,255,89,.35)}
+
+/* карточки */
+.cards-layer{
+  position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+  padding:clamp(20px,5vw,64px);opacity:0;pointer-events:none;transition:opacity .6s;
+}
+.cards-layer.on{opacity:1;pointer-events:auto}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:min(1080px,100%)}
+.card{
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:rgba(250,246,240,.82);backdrop-filter:blur(20px);
+  transform:translateY(36px) scale(.96);opacity:0;
+  transition:transform .75s cubic-bezier(.2,.7,.2,1),opacity .75s,border-color .35s;
+}
+.cards-layer.on .card{transform:none;opacity:1}
+.cards-layer.on .card:nth-child(2){transition-delay:.12s}
+.cards-layer.on .card:nth-child(3){transition-delay:.24s}
+.card:hover{border-color:rgba(232,255,89,.5)}
+.card-img{aspect-ratio:4/3;overflow:hidden;background:#101014}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.card:hover .card-img img{transform:scale(1.08)}
+.card-body{padding:20px 20px 24px}
+.card-body h4{font-family:'Unbounded',sans-serif;font-weight:700;font-size:18px}
+.card-body .sub{font-size:12px;color:var(--muted);margin-top:6px}
+.card-price{margin-top:16px;display:flex;align-items:baseline;gap:10px}
+.card-price b{font-family:'Unbounded',sans-serif;font-size:23px;font-weight:700}
+.card-price s{font-size:13px;color:var(--muted)}
+
+/* индикаторы */
+.rail{position:absolute;right:clamp(14px,2.5vw,34px);top:50%;transform:translateY(-50%);z-index:9;display:flex;flex-direction:column;gap:10px}
+.rail i{width:2px;height:18px;background:rgba(43,38,32,.22);transition:background .3s,height .3s}
+.rail i.on{background:var(--accent);height:30px}
+.counter{
+  position:absolute;left:clamp(24px,5vw,84px);top:clamp(88px,13vh,132px);z-index:9;
+  font-size:11px;letter-spacing:.22em;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+
+/* финал */
+.outro{
+  position:relative;z-index:10;min-height:88vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:80px 24px;overflow:hidden;
+  border-top:1px solid var(--line);
+}
+.outro::before{content:'';position:absolute;width:150vw;height:150vw;border:1px solid rgba(43,38,32,.08);border-radius:50%;animation:spin 46s linear infinite}
+.outro::after{content:'';position:absolute;width:95vw;height:95vw;border:1px solid rgba(43,38,32,.06);border-radius:50%;animation:spin 32s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.outro h3{position:relative;z-index:2;font-family:'Unbounded',sans-serif;font-weight:300;font-size:clamp(42px,8.5vw,128px);line-height:.9;letter-spacing:-.04em}
+.outro a{
+  position:relative;z-index:2;margin-top:52px;display:inline-block;padding:20px 46px;
+  border-radius:100px;background:var(--accent);color:var(--ink);text-decoration:none;
+  font-size:12px;letter-spacing:.2em;text-transform:uppercase;
+  transition:transform .3s;
+}
+.outro a:hover{transform:translateY(-3px)}
+footer{
+  position:relative;z-index:10;
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding:32px clamp(24px,5vw,72px);border-top:1px solid var(--line);
+  font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+}
+
+/* ============ МОБИЛЬНАЯ ============ */
+@media (max-width:980px){
+  .cards{grid-template-columns:1fr 1fr}
+  .slide.right{display:none}
+  .scene{height:1000vh}
+}
+@media (max-width:640px){
+  .nav-links{display:none}
+  .cards{grid-template-columns:1fr}
+  .cards-layer{padding:16px}
+  .card-img{aspect-ratio:16/10}
+  .rail{display:none}
+  .slide.left{bottom:40px}
+  .price-block .buy{padding:15px 32px}
+  .scene{height:900vh}
+  .blob{filter:blur(60px)}
+}
+@media (prefers-reduced-motion: reduce){
+  .blob{animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="l-title">AERO 01</div>
+  <div class="l-bar"><i></i></div>
+  <div class="l-note">Загрузка шоурила</div>
+</div>
+
+<div class="progress" id="progress"></div>
+<!-- ============ SVG-ФИЛЬТРЫ ============ -->
+<svg class="svg-defs" aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- жидкое искажение: настоящая турбулентность -->
+    <filter id="liquid" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence id="liqTurb" type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="3" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" xChannelSelector="R" yChannelSelector="G" result="disp"/>
+      <feGaussianBlur in="disp" stdDeviation="0.6"/>
+    </filter>
+
+    <!-- волна для текста -->
+    <filter id="waveText" x="-10%" y="-20%" width="120%" height="140%">
+      <feTurbulence id="waveTurb" type="turbulence" baseFrequency="0.008 0.02" numOctaves="2" seed="3" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <!-- хроматическая аберрация на переходах -->
+    <filter id="chroma" x="-6%" y="-6%" width="112%" height="112%">
+      <feOffset in="SourceGraphic" dx="3" dy="0" result="r"/>
+      <feOffset in="SourceGraphic" dx="-3" dy="0" result="b"/>
+      <feColorMatrix in="r" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rr"/>
+      <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bb"/>
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gg"/>
+      <feBlend in="rr" in2="gg" mode="screen" result="rg"/>
+      <feBlend in="rg" in2="bb" mode="screen"/>
+    </filter>
+
+    <!-- свечение -->
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.72  0 0 0 0 1  0 0 0 0.85 0" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+</svg>
+
+<!-- водяной фон -->
+<div class="water" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+  <div class="blob b5"></div>
+</div>
+<div class="wave" aria-hidden="true"></div>
+<div class="noise" aria-hidden="true"></div>
+
+<nav class="nav" id="nav">
+  <div class="brand">AERO 01</div>
+  <div class="nav-links">
+    <a href="#scene">Облёт</a>
+    <a href="#scene">Характеристики</a>
+    <a href="#scene">Цена</a>
+    <a href="#order">Купить</a>
+  </div>
+</nav>
+
+<!-- ================= СЦЕНА ================= -->
+<section class="scene" id="scene">
+  <div class="pin">
+    <canvas id="fx"></canvas>
+
+    <div class="giant" aria-hidden="true">
+      <div class="row one" id="rowL">AERO</div>
+      <div class="row two" id="rowR">01</div>
+    </div>
+
+    <div class="shoe" id="shoe">
+      <img id="frame" src="img/scene-beige/001.jpg" alt="Кроссовок AERO 01">
+    </div>
+
+    <div class="flash" id="flash"></div>
+
+    <div class="counter"><span id="frameNo">001</span> / <span id="frameAll">402</span></div>
+
+    <div class="rail" id="rail">
+      <i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+
+    <div class="slides">
+      <!-- 01 подошва -->
+      <div class="slide left" data-from="0" data-to="11">
+        <div class="kicker">01 — Подошва</div>
+        <h3>Начинается<br>с подошвы</h3>
+        <p>Резина, пробковый слой, клеевой шов. Листай — кроссовок соберётся деталь за деталью.</p>
+      </div>
+      <div class="slide right" data-from="0" data-to="11">
+        <div class="spec-line"><span>Слой 1</span><span>Резина</span></div>
+        <div class="spec-line"><span>Слой 2</span><span>Пробка</span></div>
+        <div class="spec-line"><span>Высота</span><span>4 см</span></div>
+        <div class="spec-line"><span>Сцепление</span><span>Мокрый асфальт</span></div>
+      </div>
+
+      <!-- 02 стелька -->
+      <div class="slide left" data-from="14" data-to="25">
+        <div class="kicker">02 — Стелька</div>
+        <h3>Стелька<br>на место</h3>
+        <p>Ортопедическая, съёмная, 12 мм. Гасит удар и держит свод стопы.</p>
+      </div>
+      <div class="slide right" data-from="14" data-to="25">
+        <div class="spec-line"><span>Толщина</span><span>12 мм</span></div>
+        <div class="spec-line"><span>Тип</span><span>Съёмная</span></div>
+        <div class="spec-line"><span>Профиль</span><span>Ортопедический</span></div>
+        <div class="spec-line"><span>Материал</span><span>Пена + текстиль</span></div>
+      </div>
+
+      <!-- 03 верх -->
+      <div class="slide left" data-from="28" data-to="38">
+        <div class="kicker">03 — Верх</div>
+        <h3>Кожа<br>садится<br>на колодку</h3>
+        <p>Один цельный кусок телячьей кожи. Верх натягивают на колодку и подтягивают к подошве.</p>
+      </div>
+      <div class="slide right" data-from="28" data-to="38">
+        <div class="spec-line"><span>Материал</span><span>Кожа кремовая</span></div>
+        <div class="spec-line"><span>Деталей верха</span><span>1</span></div>
+        <div class="spec-line"><span>Вес пары</span><span>235 г</span></div>
+        <div class="spec-line"><span>Толщина</span><span>1,4 мм</span></div>
+      </div>
+
+      <!-- 04 стежка -->
+      <div class="slide left" data-from="40" data-to="49">
+        <div class="kicker">04 — Стежка</div>
+        <h3>Ромб —<br>стежок<br>за стежком</h3>
+        <p>183 операции на пару. Стежка держит форму и не растягивается в носке.</p>
+      </div>
+      <div class="slide right" data-from="40" data-to="49">
+        <div class="spec-line"><span>Узор</span><span>Ромб</span></div>
+        <div class="spec-line"><span>Шаг стежка</span><span>4 мм</span></div>
+        <div class="spec-line"><span>Нить</span><span>Х/б, вощёная</span></div>
+        <div class="spec-line"><span>Операций</span><span>183</span></div>
+      </div>
+
+      <!-- 05 шнуровка -->
+      <div class="slide left" data-from="52" data-to="63">
+        <div class="kicker">05 — Шнуровка</div>
+        <h3>Последнее —<br>шнурки</h3>
+        <p>Металлические люверсы, плоский х/б шнур. Дальше листай — увидишь разборку в обратном порядке.</p>
+      </div>
+      <div class="slide right" data-from="52" data-to="63">
+        <div class="spec-line"><span>Люверсы</span><span>Металл</span></div>
+        <div class="spec-line"><span>Шнур</span><span>Плоский х/б</span></div>
+        <div class="spec-line"><span>Пар</span><span>8</span></div>
+        <div class="spec-line"><span>Длина</span><span>110 см</span></div>
+      </div>
+
+      <!-- 06 готовый -->
+      <div class="slide left" data-from="66" data-to="72">
+        <div class="kicker">06 — Готово</div>
+        <h3>Кроссовок,<br>который не<br>просит внимания</h3>
+      </div>
+      <div class="slide right" data-from="66" data-to="72">
+        <div class="spec-line"><span>Модель</span><span>AERO 01</span></div>
+        <div class="spec-line"><span>Цвет</span><span>Beige / Cork</span></div>
+        <div class="spec-line"><span>Размеры</span><span>36–46 EU</span></div>
+        <div class="spec-line"><span>Гарантия</span><span>3 года</span></div>
+      </div>
+
+      <!-- 07 разборка -->
+      <div class="slide left" data-from="75" data-to="88">
+        <div class="kicker">07 — Разборка</div>
+        <h3>И обратно —<br>до подошвы</h3>
+        <p>Тот же путь наоборот: шнуровка, стежка, верх, стелька, подошва. Так видно, из чего состоит пара.</p>
+      </div>
+
+      <!-- цена -->
+      <div class="price-block" data-from="91" data-to="100">
+        <div class="p-kicker">Готов к носке</div>
+        <div class="p-big">8 900 ₽</div>
+        <div class="p-old">11 400 ₽</div>
+        <a class="buy" href="#order">Выбрать размер</a>
+      </div>
+    </div>
+    <div class="cards-layer" id="cardsLayer">
+      <div class="cards">
+        <article class="card">
+          <div class="card-img"><img src="img/turn/a.jpg" alt="AERO 01 White / Cork"></div>
+          <div class="card-body">
+            <h4>AERO 01</h4>
+            <div class="sub">White / Cork · хайкот</div>
+            <div class="card-price"><b>8 900 ₽</b><s>11 400 ₽</s></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-img"><img src="img/turn/b.jpg" alt="AERO 01 Low"></div>
+          <div class="card-body">
+            <h4>AERO 01 Low</h4>
+            <div class="sub">White / Gum · низкий</div>
+            <div class="card-price"><b>7 400 ₽</b><s>9 200 ₽</s></div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-img"><img src="img/turn/c.jpg" alt="AERO 01 Studio"></div>
+          <div class="card-body">
+            <h4>AERO 01 Studio</h4>
+            <div class="sub">All White · лимитированная</div>
+            <div class="card-price"><b>12 200 ₽</b><s>—</s></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="outro" id="order">
+  <h3>AERO 01</h3>
+  <a href="#scene">Смотреть ещё раз</a>
+</section>
+
+<footer>
+  <div>Сквозной scroll-driven · 3D-облёт · водяной фон</div>
+  <div>Демо-концепт · MultiTool</div>
+</footer>
+
+<script>
+(function(){
+  const loader = document.getElementById('loader');
+  const progress = document.getElementById('progress');
+  const nav = document.getElementById('nav');
+  const scene = document.getElementById('scene');
+  const shoe = document.getElementById('shoe');
+  const frameImg = document.getElementById('frame');
+  const frameNo = document.getElementById('frameNo');
+  const flash = document.getElementById('flash');
+  const rowL = document.getElementById('rowL');
+  const rowR = document.getElementById('rowR');
+  const cardsLayer = document.getElementById('cardsLayer');
+  const rail = [...document.querySelectorAll('.rail i')];
+  const slideEls = [...document.querySelectorAll('.slide, .price-block')];
+  const blobs = [...document.querySelectorAll('.blob')];
+  const TOTAL = 402;
+
+  window.addEventListener('load', () => setTimeout(()=>loader.classList.add('done'), 800));
+
+  /* ---------- ЧАСТИЦЫ ---------- */
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+  let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2), particles=[], glowLevel=0;
+  function resize(){
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W*DPR; canvas.height = H*DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  function spawn(n){
+    for(let i=0;i<n;i++){
+      particles.push({
+        x: W*0.5 + (Math.random()-0.5)*W*0.66,
+        y: H*0.5 + (Math.random()-0.5)*H*0.66,
+        vx:(Math.random()-0.5)*0.9, vy:(Math.random()-0.5)*0.9 - 0.35,
+        r: Math.random()*2+0.35,
+        a: Math.random()*0.6+0.16, life:1,
+        hue: Math.random()<0.35 ? 190 : (Math.random()<0.5 ? 260 : 65)
+      });
+    }
+  }
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createRadialGradient(W/2,H*0.46,0,W/2,H*0.46,Math.min(W,H)*0.58);
+    g.addColorStop(0,'rgba(120,180,255,'+(0.03+glowLevel*0.05).toFixed(3)+')');
+    g.addColorStop(1,'rgba(120,180,255,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx; p.y+=p.vy; p.life-=0.0032;
+      if(p.life<=0||p.y<-40||p.x<-40||p.x>W+40||p.y>H+40){particles.splice(i,1);continue;}
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283);
+      ctx.fillStyle='hsla('+p.hue+',100%,85%,'+(p.a*p.life).toFixed(3)+')';
+      ctx.fill();
+    }
+    if(particles.length<90) spawn(2);
+    requestAnimationFrame(tick);
+  }
+  resize(); spawn(80); tick();
+
+  function doFlash(){
+    flash.style.transition='none'; flash.style.opacity='0.75';
+    requestAnimationFrame(()=>{
+      flash.style.transition='opacity .75s cubic-bezier(.2,.7,.2,1)';
+      flash.style.opacity='0';
+    });
+  }
+
+  function preload(){
+    for(let i=1;i<=TOTAL;i++){ const im=new Image(); im.src='img/scene-beige/'+String(i).padStart(3,'0')+'.jpg'; }
+  }
+  if('requestIdleCallback' in window) requestIdleCallback(preload); else setTimeout(preload,600);
+
+  let lastFrame=0, lastY=scrollY, ticking=false, lastPhase=-1, t0=performance.now();
+  let liquidPower = 0, liqSeed = 2;
+  const liqDisp = document.querySelector('#liquid feDisplacementMap');
+  const liqTurb = document.getElementById('liqTurb');
+
+  function update(){
+    const y = scrollY;
+    const docH = document.documentElement.scrollHeight - innerHeight;
+    progress.style.width = (docH>0?(y/docH)*100:0)+'%';
+    if (y>lastY && y>300) nav.classList.add('hide'); else nav.classList.remove('hide');
+    const prevY = lastY;
+    lastY = y;
+
+    const rect = scene.getBoundingClientRect();
+    const total = scene.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, (-rect.top)/total));
+
+    /* кадр облёта */
+    const f = Math.max(1, Math.min(TOTAL, Math.round(p*(TOTAL-1))+1));
+    if (f !== lastFrame){
+      lastFrame = f;
+      frameImg.src = 'img/scene-beige/'+String(f).padStart(3,'0')+'.jpg';
+      frameNo.textContent = String(f).padStart(3,'0');
+    }
+
+    /* движение предмета */
+    const sc = 0.92 + Math.sin(p*Math.PI)*0.10;
+    const rot = (p-0.5)*4;
+    const ty = Math.sin(p*Math.PI*2)*10;
+    let tr = `scale(${sc}) rotate(${rot}deg) translateY(${ty}px)`;
+    let op = 1;
+    if(p>0.78){ const k=(p-0.78)/0.22; op = 1-k*0.85; tr += ` translateY(${-k*40}px)`; }
+    shoe.style.transform = tr;
+    shoe.style.opacity = String(op);
+
+    /* ★ скорость скролла → энергия для SVG-фильтров (само искажение считает waterLoop) */
+    const dy = Math.abs(y - prevY);
+    liquidPower = Math.min(16, liquidPower + Math.min(dy, 60) * 0.3);
+    liqSeed = 2 + (f % 40);
+    /* типографика */
+    rowL.style.transform = `translateX(${-6 - p*28}%) scale(${1+p*0.14})`;
+    rowR.style.transform = `translateX(${6 + p*28}%) scale(${1+p*0.14})`;
+    rowL.style.opacity = String(Math.max(0.03, 0.13 - p*0.1));
+    rowR.style.opacity = String(Math.max(0.03, 0.13 - p*0.1));
+
+    /* свечение */
+    glowLevel = p<0.5 ? p*2 : (1-p)*2;
+
+    /* ★ ВОДЯНОЙ ФОН: каждая клякса плывёт по своей траектории */
+    const t = (performance.now()-t0)/1000;
+    const cfg = [
+      {ax: 90, ay: 60, sp: 0.13, sz: 1.05},
+      {ax:-80, ay: 70, sp: 0.10, sz: 1.12},
+      {ax: 70, ay:-90, sp: 0.16, sz: 0.95},
+      {ax:-60, ay:-70, sp: 0.20, sz: 1.0},
+      {ax: 110, ay: 40, sp: 0.085, sz: 1.08}
+    ];
+    blobs.forEach((b,i)=>{
+      const c = cfg[i % cfg.length];
+      const x = Math.sin(t*c.sp + i*1.7) * c.ax + p * (i%2 ? -90 : 90);
+      const yy = Math.cos(t*c.sp*1.3 + i*2.1) * c.ay;
+      const s = c.sz + Math.sin(t*c.sp*0.7 + i)*0.12;
+      b.style.transform = `translate3d(${x}px,${yy}px,0) scale(${s})`;
+      /* цвет плавно перетекает по скроллу */
+      b.style.opacity = String(0.28 + Math.sin(t*0.5 + i)*0.12 + glowLevel*0.18);
+    });
+
+    /* слайды */
+    slideEls.forEach(el=>{
+      const a = +el.dataset.from/100, b = +el.dataset.to/100;
+      const on = p>=a && p<=b;
+      if(on !== el.classList.contains('on')){
+        el.classList.toggle('on', on);
+        if(on) doFlash();
+      }
+    });
+
+    cardsLayer.classList.toggle('on', p>0.86);
+
+    /* рейл */
+    let phase = 0;
+    if(p>=0.26) phase=1;
+    if(p>=0.56) phase=2;
+    if(p>=0.80) phase=3;
+    if(p>=0.86) phase=4;
+    if(p>=0.95) phase=5;
+    if(phase!==lastPhase){ lastPhase=phase; rail.forEach((el,i)=>el.classList.toggle('on', i===phase)); }
+
+    ticking=false;
+  }
+
+  addEventListener('scroll',()=>{ if(!ticking){requestAnimationFrame(update);ticking=true;} },{passive:true});
+  addEventListener('resize',()=>{resize();update();});
+
+  /* плавное течение воды — отдельный луп, чтобы фон жил даже без скролла */
+  function waterLoop(){
+    const t = (performance.now()-t0)/1000;
+    const cfg = [
+      {ax: 90, ay: 60, sp: 0.13, sz: 1.05},
+      {ax:-80, ay: 70, sp: 0.10, sz: 1.12},
+      {ax: 70, ay:-90, sp: 0.16, sz: 0.95},
+      {ax:-60, ay:-70, sp: 0.20, sz: 1.0},
+      {ax: 110, ay: 40, sp: 0.085, sz: 1.08}
+    ];
+    blobs.forEach((b,i)=>{
+      const c = cfg[i % cfg.length];
+      const x = Math.sin(t*c.sp + i*1.7) * c.ax;
+      const yy = Math.cos(t*c.sp*1.3 + i*2.1) * c.ay;
+      const s = c.sz + Math.sin(t*c.sp*0.7 + i)*0.12;
+      b.style.transform = `translate3d(${x}px,${yy}px,0) scale(${s})`;
+      b.style.opacity = String(0.3 + Math.sin(t*0.5 + i)*0.12);
+    });
+    /* ★ SVG-фильтр "liquid": затухает за ~1 сек после остановки скролла */
+    if (liquidPower > 0.4){
+      liquidPower *= 0.90;
+      const lsc = 4 + liquidPower;
+      if (liqDisp) liqDisp.setAttribute('scale', lsc.toFixed(1));
+      if (liqTurb){
+        const bf = 0.008 + (lsc / 5200);
+        liqTurb.setAttribute('baseFrequency', bf.toFixed(4) + ' ' + (bf*1.4).toFixed(4));
+        liqTurb.setAttribute('seed', String(liqSeed));
+      }
+      shoe.style.filter = 'url(#liquid)';
+      frameImg.style.filter = 'none';
+    } else if (shoe.style.filter){
+      shoe.style.filter = 'none';
+      frameImg.style.filter = 'none';
+    }
+
+    requestAnimationFrame(waterLoop);
+  }
+  waterLoop();
+
+  update();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+

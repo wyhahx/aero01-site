@@ -267,6 +267,21 @@ footer{
 @media (prefers-reduced-motion: reduce){
   .blob{animation:none!important}
 }
+/* ============ МОБИЛЬНАЯ ОПТИМИЗАЦИЯ ============ */
+.is-mobile .water,
+.is-mobile .wave,
+.is-mobile .noise,
+.is-mobile #fx{display:none!important}
+.is-mobile .slide{filter:none!important}
+.is-mobile .shoe{filter:none!important}
+.is-mobile .blob{filter:none}
+@media (max-width:820px){
+  .water,.wave,.noise{display:none}
+  .slide{filter:none}
+  .shoe{will-change:auto}
+  #frame{will-change:auto}
+  .progress{height:3px}
+}
 </style>
 </head>
 <body>
@@ -550,7 +565,13 @@ footer{
     if(particles.length<90) spawn(2);
     requestAnimationFrame(tick);
   }
-  resize(); spawn(80); tick();
+  resize();
+  if (isMobile) {
+    /* на телефоне частицы и свечение отключены — они самые дорогие на отрисовку */
+    canvas.style.display = 'none';
+  } else {
+    spawn(80); tick();
+  }
 
   function doFlash(){
     flash.style.transition='none'; flash.style.opacity='0.75';
@@ -560,8 +581,21 @@ footer{
     });
   }
 
+  /* ---------- МОБИЛЬНЫЙ РЕЖИМ ---------- */
+  const isMobile = matchMedia('(max-width: 820px)').matches
+                 || navigator.hardwareConcurrency <= 4
+                 || matchMedia('(pointer: coarse)').matches;
+  if (isMobile) document.documentElement.classList.add('is-mobile');
+  const FRAME_DIR = isMobile ? 'img/scene-beige-m/' : 'img/scene-beige/';
+  const PRELOAD = isMobile ? 8 : TOTAL;
+  const frameUrl = i => FRAME_DIR + String(i).padStart(3,'0') + '.jpg';
+  const cache = new Map();
+
   function preload(){
-    for(let i=1;i<=TOTAL;i++){ const im=new Image(); im.src='img/scene-beige/'+String(i).padStart(3,'0')+'.jpg'; }
+    for(let i=1;i<=Math.min(PRELOAD, TOTAL);i++){
+      const im = new Image(); im.decoding='async'; im.src = frameUrl(i);
+      cache.set(i, im);
+    }
   }
   if('requestIdleCallback' in window) requestIdleCallback(preload); else setTimeout(preload,600);
 
@@ -586,8 +620,20 @@ footer{
     const f = Math.max(1, Math.min(TOTAL, Math.round(p*(TOTAL-1))+1));
     if (f !== lastFrame){
       lastFrame = f;
-      frameImg.src = 'img/scene-beige/'+String(f).padStart(3,'0')+'.jpg';
+      frameImg.src = frameUrl(f);
       frameNo.textContent = String(f).padStart(3,'0');
+      /* на телефоне заранее тянем кадры рядом (вперёд и назад), не все 402 */
+      if (isMobile){
+        for (let k = 6; k <= 18; k += 6){
+          [f + k, f - k].forEach(n => {
+            if (n >= 1 && n <= TOTAL && !cache.has(n)){
+              const im = new Image(); im.decoding = 'async'; im.src = frameUrl(n);
+              cache.set(n, im);
+              if (cache.size > 48) cache.delete(cache.keys().next().value);
+            }
+          });
+        }
+      }
     }
 
     /* движение предмета */
@@ -602,7 +648,7 @@ footer{
 
     /* ★ скорость скролла → энергия для SVG-фильтров (само искажение считает waterLoop) */
     const dy = Math.abs(y - prevY);
-    liquidPower = Math.min(16, liquidPower + Math.min(dy, 60) * 0.3);
+    liquidPower = isMobile ? 0 : Math.min(16, liquidPower + Math.min(dy, 60) * 0.3);
     liqSeed = 2 + (f % 40);
     /* типографика */
     rowL.style.transform = `translateX(${-6 - p*28}%) scale(${1+p*0.14})`;
@@ -678,7 +724,7 @@ footer{
       b.style.opacity = String(0.3 + Math.sin(t*0.5 + i)*0.12);
     });
     /* ★ SVG-фильтр "liquid": затухает за ~1 сек после остановки скролла */
-    if (liquidPower > 0.4){
+    if (!isMobile && liquidPower > 0.4){
       liquidPower *= 0.90;
       const lsc = 4 + liquidPower;
       if (liqDisp) liqDisp.setAttribute('scale', lsc.toFixed(1));
@@ -696,13 +742,17 @@ footer{
 
     requestAnimationFrame(waterLoop);
   }
-  waterLoop();
+  if (!isMobile) waterLoop();
 
   update();
 })();
 </script>
 </body>
 </html>
+
+
+
+
 
 
 
